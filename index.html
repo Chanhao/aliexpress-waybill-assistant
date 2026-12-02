@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>速卖通 POP / JIT 在线定价工具</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #5f6b7a;
+      --line: #d9dee7;
+      --soft: #eef2f7;
+      --pop: #1e6bff;
+      --jit: #008a6e;
+      --warn: #b85b00;
+      --danger: #ba2525;
+      --shadow: 0 12px 28px rgba(23, 32, 51, 0.08);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 220px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.2;
+      font-weight: 750;
+      letter-spacing: 0;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--soft);
+    }
+
+    .btn.primary {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .btn.danger {
+      color: var(--danger);
+    }
+
+    main {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 14px;
+      min-height: 108px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .metric label,
+    .summary-label {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input {
+      width: 100%;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 10px;
+      text-align: right;
+    }
+
+    .input:focus {
+      outline: 2px solid rgba(30, 107, 255, 0.22);
+      border-color: var(--pop);
+    }
+
+    .suffix {
+      color: var(--muted);
+      font-size: 13px;
+      min-width: max-content;
+    }
+
+    .summary-value {
+      font-size: 26px;
+      line-height: 1;
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+
+    .summary-value.pop {
+      color: var(--pop);
+    }
+
+    .summary-value.jit {
+      color: var(--jit);
+    }
+
+    .formula-strip {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+    }
+
+    .formula {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .formula strong {
+      font-size: 14px;
+    }
+
+    .formula code {
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      white-space: normal;
+      line-height: 1.5;
+    }
+
+    .table-panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .table-head {
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .table-head h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0;
+    }
+
+    .status {
+      min-height: 20px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .status.warning {
+      color: var(--warn);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 9px 10px;
+      text-align: right;
+      vertical-align: middle;
+    }
+
+    th {
+      position: sticky;
+      top: 73px;
+      z-index: 2;
+      background: #fbfcfe;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: center;
+      width: 62px;
+    }
+
+    tbody tr:hover {
+      background: #f8fbff;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .table-input {
+      width: 100%;
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 0 9px;
+      text-align: right;
+      background: #fff;
+    }
+
+    .table-input:focus {
+      outline: 2px solid rgba(30, 107, 255, 0.18);
+      border-color: var(--pop);
+    }
+
+    .number-cell {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .pop-price {
+      color: var(--pop);
+    }
+
+    .jit-price {
+      color: var(--jit);
+    }
+
+    .muted {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .row-index {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .copy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .copy-box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .copy-box header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .copy-box h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 128px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 10px;
+      color: var(--ink);
+      background: #fff;
+      font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (max-width: 980px) {
+      .topbar-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .actions {
+        justify-content: flex-start;
+      }
+
+      .settings,
+      .formula-strip,
+      .copy-grid {
+        grid-template-columns: 1fr;
+      }
+
+      th {
+        top: 126px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      main {
+        padding: 12px;
+      }
+
+      .topbar-inner {
+        padding: 14px 12px;
+      }
+
+      h1 {
+        font-size: 19px;
+      }
+
+      .btn {
+        flex: 1 1 auto;
+        min-width: 118px;
+      }
+
+      .table-head {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .status {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <h1>速卖通 POP / JIT 在线定价工具</h1>
+          <span>最多 27 个套装，按链接套装顺序填写重量和成本价 C。</span>
+        </div>
+        <div class="actions" aria-label="操作">
+          <button class="btn" id="fillDemo" type="button" title="填入测试用示例数据">示例</button>
+          <button class="btn" id="copyAll" type="button" title="复制完整表格结果">复制表格</button>
+          <button class="btn danger" id="clearAll" type="button" title="清空全部重量和成本">清空</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="settings" aria-label="计算设置">
+        <div class="metric">
+          <label for="jitRate">JIT 汇率，默认 6.6，可自定义</label>
+          <div class="field-row">
+            <input class="input" id="jitRate" type="number" min="0.0001" step="0.01" value="6.6">
+            <span class="suffix">CNY/USD</span>
+          </div>
+        </div>
+
+        <div class="metric">
+          <label for="decimals">结果保留小数位</label>
+          <div class="field-row">
+            <select class="input" id="decimals" aria-label="结果保留小数位">
+              <option value="2" selected>2</option>
+              <option value="1">1</option>
+              <option value="0">0</option>
+              <option value="3">3</option>
+            </select>
+            <span class="suffix">位</span>
+          </div>
+        </div>
+
+        <div class="metric">
+          <span class="summary-label">已填写套装数</span>
+          <strong class="summary-value" id="filledCount">0 / 27</strong>
+        </div>
+
+        <div class="metric">
+          <span class="summary-label">POP 默认汇率固定为 7</span>
+          <strong class="summary-value pop" id="popRate">7.00</strong>
+        </div>
+      </section>
+
+      <section class="formula-strip" aria-label="公式">
+        <div class="formula">
+          <strong>POP 价格公式</strong>
+          <code>A = (重量 / 1000) * 80 + 20 + 2 + 成本价 C；B = A / 7 / 0.8 + 1.1；POP = B * 2</code>
+        </div>
+        <div class="formula">
+          <strong>JIT 价格公式</strong>
+          <code>JIT = 成本价 C / JIT 汇率 / 0.8</code>
+        </div>
+      </section>
+
+      <section class="table-panel" aria-label="套装定价表">
+        <div class="table-head">
+          <h2>套装输入与计算结果</h2>
+          <div class="status" id="status">等待输入重量和成本价 C</div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>套装重量 g</th>
+                <th>成本价 C</th>
+                <th>POP 中间值 A</th>
+                <th>POP 中间值 B</th>
+                <th>POP 价格</th>
+                <th>JIT 价格</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="copy-grid" aria-label="复制结果">
+        <div class="copy-box">
+          <header>
+            <h3>POP 价格列表</h3>
+            <button class="btn" id="copyPop" type="button">复制 POP</button>
+          </header>
+          <textarea id="popOutput" readonly placeholder="填写后自动生成"></textarea>
+        </div>
+        <div class="copy-box">
+          <header>
+            <h3>JIT 价格列表</h3>
+            <button class="btn" id="copyJit" type="button">复制 JIT</button>
+          </header>
+          <textarea id="jitOutput" readonly placeholder="填写后自动生成"></textarea>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const ROW_COUNT = 27;
+    const POP_RATE = 7;
+    const DEFAULT_JIT_RATE = 6.6;
+    const tbody = document.getElementById("rows");
+    const jitRateInput = document.getElementById("jitRate");
+    const decimalsInput = document.getElementById("decimals");
+    const filledCount = document.getElementById("filledCount");
+    const statusEl = document.getElementById("status");
+    const popOutput = document.getElementById("popOutput");
+    const jitOutput = document.getElementById("jitOutput");
+
+    const formatNumber = (value, decimals) => {
+      if (!Number.isFinite(value)) return "";
+      return value.toFixed(decimals);
+    };
+
+    const parseInput = (value) => {
+      const normalized = String(value).trim().replace(",", ".");
+      if (normalized === "") return null;
+      const number = Number(normalized);
+      return Number.isFinite(number) ? number : null;
+    };
+
+    const calculateRow = (weight, cost, jitRate) => {
+      if (cost === null) {
+        return null;
+      }
+
+      const result = {};
+
+      if (weight !== null) {
+        const a = (weight / 1000) * 80 + 20 + 2 + cost;
+        const b = a / POP_RATE / 0.8 + 1.1;
+        result.a = a;
+        result.b = b;
+        result.pop = b * 2;
+      }
+
+      if (jitRate !== null && jitRate > 0) {
+        result.jit = cost / jitRate / 0.8;
+      }
+
+      return result;
+    };
+
+    const createRows = () => {
+      for (let index = 1; index <= ROW_COUNT; index += 1) {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td><span class="row-index">${index}</span></td>
+          <td><input class="table-input weight-input" type="number" min="0" step="0.01" inputmode="decimal" aria-label="第 ${index} 个套装重量，单位克"></td>
+          <td><input class="table-input cost-input" type="number" min="0" step="0.01" inputmode="decimal" aria-label="第 ${index} 个套装成本价 C"></td>
+          <td class="number-cell muted" data-field="a"></td>
+          <td class="number-cell muted" data-field="b"></td>
+          <td class="number-cell pop-price" data-field="pop"></td>
+          <td class="number-cell jit-price" data-field="jit"></td>
+        `;
+        tbody.appendChild(row);
+      }
+    };
+
+    const getRows = () => Array.from(tbody.querySelectorAll("tr"));
+
+    const update = () => {
+      const jitRate = parseInput(jitRateInput.value);
+      const decimals = Number(decimalsInput.value);
+      let filled = 0;
+      let missingCost = 0;
+      let missingWeight = 0;
+      const popLines = [];
+      const jitLines = [];
+      const tableLines = ["序号\t重量(g)\t成本价C\tPOP中间值A\tPOP中间值B\tPOP价格\tJIT价格"];
+
+      getRows().forEach((row, index) => {
+        const weightInput = row.querySelector(".weight-input");
+        const costInput = row.querySelector(".cost-input");
+        const weight = parseInput(weightInput.value);
+        const cost = parseInput(costInput.value);
+        const result = calculateRow(weight, cost, jitRate);
+        const cells = {
+          a: row.querySelector('[data-field="a"]'),
+          b: row.querySelector('[data-field="b"]'),
+          pop: row.querySelector('[data-field="pop"]'),
+          jit: row.querySelector('[data-field="jit"]')
+        };
+
+        if (weight !== null || cost !== null) {
+          filled += 1;
+        }
+
+        if (weight !== null && cost === null) {
+          missingCost += 1;
+        }
+
+        if (cost !== null && weight === null) {
+          missingWeight += 1;
+        }
+
+        if (!result) {
+          cells.a.textContent = "";
+          cells.b.textContent = "";
+          cells.pop.textContent = "";
+          cells.jit.textContent = "";
+          return;
+        }
+
+        const rowNumber = index + 1;
+        const a = formatNumber(result.a, decimals);
+        const b = formatNumber(result.b, decimals);
+        const pop = formatNumber(result.pop, decimals);
+        const jit = formatNumber(result.jit, decimals);
+
+        cells.a.textContent = a;
+        cells.b.textContent = b;
+        cells.pop.textContent = pop;
+        cells.jit.textContent = jit;
+
+        if (pop) {
+          popLines.push(`${rowNumber}. ${pop}`);
+        }
+        if (jit) {
+          jitLines.push(`${rowNumber}. ${jit}`);
+        }
+        tableLines.push(`${rowNumber}\t${weight}\t${cost}\t${a}\t${b}\t${pop}\t${jit}`);
+      });
+
+      filledCount.textContent = `${filled} / ${ROW_COUNT}`;
+      popOutput.value = popLines.join("\n");
+      jitOutput.value = jitLines.join("\n");
+      window.latestTableText = tableLines.join("\n");
+
+      if (jitRate === null || jitRate <= 0) {
+        statusEl.textContent = "请填写有效的 JIT 汇率";
+        statusEl.className = "status warning";
+      } else if (missingCost > 0) {
+        statusEl.textContent = `${missingCost} 个套装已填重量但缺少成本价 C`;
+        statusEl.className = "status warning";
+      } else if (popLines.length === 0 && jitLines.length === 0) {
+        statusEl.textContent = "等待输入重量和成本价 C";
+        statusEl.className = "status";
+      } else if (popLines.length === 0 && missingWeight > 0) {
+        statusEl.textContent = `已计算 ${jitLines.length} 个 JIT 价格；填写重量后会计算 POP`;
+        statusEl.className = "status";
+      } else {
+        statusEl.textContent = `已计算 ${popLines.length} 个 POP 价格，${jitLines.length} 个 JIT 价格`;
+        statusEl.className = "status";
+      }
+
+      saveState();
+    };
+
+    const saveState = () => {
+      const rows = getRows().map((row) => ({
+        weight: row.querySelector(".weight-input").value,
+        cost: row.querySelector(".cost-input").value
+      }));
+      const state = {
+        jitRate: jitRateInput.value,
+        decimals: decimalsInput.value,
+        rows
+      };
+      localStorage.setItem("aliexpress-pricing-state", JSON.stringify(state));
+    };
+
+    const loadState = () => {
+      const raw = localStorage.getItem("aliexpress-pricing-state");
+      if (!raw) return;
+      try {
+        const state = JSON.parse(raw);
+        jitRateInput.value = state.jitRate || DEFAULT_JIT_RATE;
+        decimalsInput.value = state.decimals || "2";
+        getRows().forEach((row, index) => {
+          const saved = state.rows && state.rows[index];
+          if (!saved) return;
+          row.querySelector(".weight-input").value = saved.weight || "";
+          row.querySelector(".cost-input").value = saved.cost || "";
+        });
+      } catch {
+        localStorage.removeItem("aliexpress-pricing-state");
+      }
+    };
+
+    const copyText = async (text, fallbackElement) => {
+      const content = text || fallbackElement.value;
+      if (!content.trim()) {
+        statusEl.textContent = "没有可复制的结果";
+        statusEl.className = "status warning";
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(content);
+      } catch {
+        fallbackElement.focus();
+        fallbackElement.select();
+        document.execCommand("copy");
+      }
+
+      statusEl.textContent = "已复制";
+      statusEl.className = "status";
+    };
+
+    document.addEventListener("input", (event) => {
+      if (event.target.matches("input, select")) {
+        update();
+      }
+    });
+
+    document.getElementById("clearAll").addEventListener("click", () => {
+      getRows().forEach((row) => {
+        row.querySelector(".weight-input").value = "";
+        row.querySelector(".cost-input").value = "";
+      });
+      jitRateInput.value = DEFAULT_JIT_RATE;
+      decimalsInput.value = "2";
+      update();
+    });
+
+    document.getElementById("fillDemo").addEventListener("click", () => {
+      const demoWeights = [320, 480, 650, 780, 920, 1100, 1350, 1500, 1680];
+      const demoCosts = [18, 25, 31, 36, 43, 50, 58, 64, 72];
+      getRows().forEach((row, index) => {
+        row.querySelector(".weight-input").value = demoWeights[index] || "";
+        row.querySelector(".cost-input").value = demoCosts[index] || "";
+      });
+      jitRateInput.value = DEFAULT_JIT_RATE;
+      update();
+    });
+
+    document.getElementById("copyPop").addEventListener("click", () => copyText("", popOutput));
+    document.getElementById("copyJit").addEventListener("click", () => copyText("", jitOutput));
+    document.getElementById("copyAll").addEventListener("click", () => copyText(window.latestTableText || "", popOutput));
+
+    createRows();
+    loadState();
+    update();
+  </script>
+</body>
+</html>
