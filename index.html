@@ -12,8 +12,8 @@ for(const input of document.querySelectorAll('input'))input.onchange=()=>{review
 let runtime;
 async function python(){
  if(!runtime){runtime=(async()=>{
- const py=await loadPyodide({indexURL:'https://cdn.jsdelivr.net/npm/pyodide@0.27.7/'});
- await py.loadPackage('pyexpat');
+ const py=await loadPyodide({fullStdLib:true,indexURL:'https://cdn.jsdelivr.net/npm/pyodide@0.27.7/'});
+ 
  const info=await (await fetch('https://pypi.org/pypi/pypdf/5.4.0/json')).json();
  const wheel=await fetch(info.urls.find(f=>f.filename.endsWith('.whl')).url);
  if(!wheel.ok)throw Error('PDF 组件加载失败');
@@ -89,4 +89,5 @@ el('save').onclick=async()=>{el('save').disabled=true;try{
  if(selected.includes(''))throw Error('请先核对并选择每箱的面单。');
  const py=await python();py.globals.set('picks',JSON.stringify(selected));py.runPython('finish(picks)');const zip=new Blob([py.FS.readFile('/result.zip')],{type:'application/zip'});const url=URL.createObjectURL(zip),a=document.createElement('a');a.href=url;a.download=el('book').files[0].name.replace(/\.xlsx$/i,'')+'_分箱结果.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='已生成 '+selected.length+' 份独立面单和 1 份新表格。';
  }catch(e){status.textContent=e.message}finally{el('save').disabled=false}};
+if(location.hash==='#check'){python().then(py=>{py.runPython("ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'\nrns='http://schemas.openxmlformats.org/officeDocument/2006/relationships'\nx=io.BytesIO()\nwith ZipFile(x,'w') as z:\n z.writestr('xl/workbook.xml',f'<workbook xmlns=\"{ns}\" xmlns:r=\"{rns}\"><sheets><sheet name=\"test\" r:id=\"test\"/></sheets></workbook>')\n z.writestr('xl/_rels/workbook.xml.rels','<Relationships><Relationship Id=\"test\" Target=\"worksheets/sheet1.xml\"/></Relationships>')\n z.writestr('xl/worksheets/sheet1.xml',f'<worksheet xmlns=\"{ns}\"><sheetData><row><c r=\"B2\" t=\"inlineStr\"><is><t>套装1</t></is></c><c r=\"F2\" t=\"inlineStr\"><is><t>快递单号：JDTEST000000001&#10;自寄面单：</t></is></c></row></sheetData></worksheet>')\nfrom pypdf.generic import DictionaryObject,NameObject,DecodedStreamObject\nw=PdfWriter();pg=w.add_blank_page(180,100);font=DictionaryObject();font[NameObject('/Type')]=NameObject('/Font');font[NameObject('/Subtype')]=NameObject('/Type1');font[NameObject('/BaseFont')]=NameObject('/Helvetica');pg[NameObject('/Resources')]=DictionaryObject({NameObject('/Font'):DictionaryObject({NameObject('/F1'):font})});stream=DecodedStreamObject();stream.set_data(b'BT /F1 10 Tf 5 50 Td (SDO000000000000001) Tj ET');pg[NameObject('/Contents')]=w._add_object(stream);p=io.BytesIO();w.write(p)\nPath('/input.xlsx').write_bytes(x.getvalue());Path('/input.pdf').write_bytes(p.getvalue());examine();finish('[\"SDO000000000000001\"]');z=ZipFile('/result.zip');assert len(PdfReader(io.BytesIO(z.read('套装1自寄面单.pdf'))).pages)==1;assert '自寄面单：SDO000000000000001' in parse_book(z.read('仓发表格_已填自寄面单号.xlsx'))[0]['value']");status.textContent='样例通过：已生成独立 PDF，并核对新表格内的 SDO 单号。'}).catch(e=>status.textContent='样例失败：'+e.message)}
 </script></html>
